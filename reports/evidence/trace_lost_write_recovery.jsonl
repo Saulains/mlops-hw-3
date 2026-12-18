@@ -1,0 +1,8 @@
+{"ts": 1797614599.217036, "request_id": "evidence_lost_write_1", "event": "request_start", "config_version": "0.5.0", "llm_model": "qwen3:4b", "scenario": "lost_http_after_ticket_write"}
+{"ts": 1797614599.217036, "request_id": "evidence_lost_write_1", "event": "proposal_ready", "proposal_id": "prop_7ee288428790", "service_id": "upload"}
+{"ts": 1797614599.217036, "request_id": "evidence_lost_write_1", "event": "confirm_attempt", "idempotency_key": "[redacted]", "simulate_lost_response": true}
+{"ts": 1797614599.217036, "request_id": "evidence_lost_write_1", "event": "http_lost_after_commit", "status_code": 502, "error": "lost_response"}
+{"ts": 1797614599.217036, "request_id": "evidence_lost_write_1", "event": "db_state_after_lost", "non_seed_tickets": ["T201"], "proposal_status": "pending"}
+{"ts": 1797614599.217037, "request_id": "evidence_lost_write_1", "event": "confirm_retry", "idempotency_key": "[redacted]", "simulate_lost_response": false}
+{"ts": 1797614599.217037, "request_id": "evidence_lost_write_1", "event": "confirm_recovered", "ticket_id": "T201", "idempotent_replay": true, "duplicate_created": false}
+{"ts": 1797614599.217037, "request_id": "evidence_lost_write_1", "event": "request_end", "status": "recovered", "duration_ms": null, "ttft_ms": null, "sources": [], "config_version": "0.5.0", "llm_model": "qwen3:4b"}

@@ -1,0 +1,33 @@
+# Локальные секреты и окружение
+.env
+.env.local
+.env.*.local
+
+WORK_LOG.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Временные локальные прогоны
+results/
+.models/
+*.log

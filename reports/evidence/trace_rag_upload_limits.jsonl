@@ -1,0 +1,8 @@
+{"ts": 1797614503.8160071, "request_id": "req_6bfb1077dc6c", "event": "request_start", "config_version": "0.5.0", "llm_model": "qwen3:4b", "embedding_model": "bge-m3"}
+{"ts": 1797614503.9749472, "request_id": "req_6bfb1077dc6c", "event": "llm_call_start", "step": 1, "model": "qwen3:4b"}
+{"ts": 1797614518.7469664, "request_id": "req_6bfb1077dc6c", "event": "llm_call_end", "step": 1, "has_tools": true}
+{"ts": 1797614518.7919033, "request_id": "req_6bfb1077dc6c", "event": "tool", "step": 1, "tool": "search_knowledge", "arguments": {"query": "тариф Team лимит размера файла загрузка"}, "ok": true, "error": null}
+{"ts": 1797614518.792318, "request_id": "req_6bfb1077dc6c", "event": "llm_call_start", "step": 2, "model": "qwen3:4b"}
+{"ts": 1797614526.3950784, "request_id": "req_6bfb1077dc6c", "event": "first_text", "ttft_ms": 22579.69}
+{"ts": 1797614528.2101588, "request_id": "req_6bfb1077dc6c", "event": "llm_call_end", "step": 2, "has_tools": false}
+{"ts": 1797614528.2115476, "request_id": "req_6bfb1077dc6c", "event": "request_end", "status": "completed", "duration_ms": 24396.09, "ttft_ms": 22579.69, "sources": [{"document_id": "upload_limits", "version": 2, "chunk_id": 0, "score": 0.7522243791496002}, {"document_id": "storage_quota", "version": 1, "chunk_id": 0, "score": 0.6700172427312081}, {"document_id": "api_limits", "version": 2, "chunk_id": 0, "score": 0.6034052495247434}, {"document_id": "version_history", "version": 1, "chunk_id": 0, "score": 0.5382161118615227}, {"document_id": "billing", "version": 1, "chunk_id": 0, "score": 0.5063001083344532}], "error": null, "config_version": "0.5.0", "llm_model": "qwen3:4b"}

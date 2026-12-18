@@ -1,0 +1,45 @@
+{
+  "source": "results/traces_eval request_end",
+  "excerpts": [
+    {
+      "request_id": "req_66b6522e1739",
+      "event": "request_end",
+      "status": "failed",
+      "duration_ms": 50218.4,
+      "ttft_ms": null,
+      "error": "timed out",
+      "config_version": "0.6.0",
+      "llm_model": "qwen3:4b"
+    },
+    {
+      "request_id": "req_748919b33030",
+      "event": "request_end",
+      "status": "failed",
+      "duration_ms": 45182.72,
+      "ttft_ms": null,
+      "error": "timed out",
+      "config_version": "0.6.0",
+      "llm_model": "qwen3:4b"
+    },
+    {
+      "request_id": "req_305e36ab052e",
+      "event": "request_end",
+      "status": "failed",
+      "duration_ms": 94068.41,
+      "ttft_ms": null,
+      "error": "timed out",
+      "config_version": "0.6.0",
+      "llm_model": "qwen3:4b"
+    },
+    {
+      "request_id": "req_40c74d6ae28f",
+      "event": "request_end",
+      "status": "failed",
+      "duration_ms": 45087.8,
+      "ttft_ms": null,
+      "error": "timed out",
+      "config_version": "0.6.0",
+      "llm_model": "qwen3:4b"
+    }
+  ]
+}

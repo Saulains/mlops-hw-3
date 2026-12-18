@@ -1,0 +1,80 @@
+# Экспериментальный стенд: та же сеть/образцы, отдельная БД nimbusdesk_eval.
+# Рабочий том nimbusdesk_hw3_pgdata не трогаем (только CREATE DATABASE).
+# Запуск: docker compose -f docker-compose.yml -f docker-compose.eval.yml up -d --build nimbusdesk-eval app-eval
+
+services:
+  nimbusdesk-eval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "nimbusdesk.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice}
+      TOKEN_ANTON: ${TOKEN_ANTON:-tok_anton}
+      TOKEN_OLGA: ${TOKEN_OLGA:-tok_olga}
+      TOKEN_BORIS: ${TOKEN_BORIS:-tok_boris}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus}@postgres:5432/nimbusdesk_eval
+    volumes:
+      - ./data:/app/data:ro
+    ports:
+      - "${EVAL_NIMBUSDESK_PORT:-8003}:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app-eval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice}
+      TOKEN_ANTON: ${TOKEN_ANTON:-tok_anton}
+      TOKEN_OLGA: ${TOKEN_OLGA:-tok_olga}
+      TOKEN_BORIS: ${TOKEN_BORIS:-tok_boris}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus}@postgres:5432/nimbusdesk_eval
+      NIMBUSDESK_URL: http://nimbusdesk-eval:8001
+      AGENT_PROMPT_VERSION: ${AGENT_PROMPT_VERSION:-baseline}
+      TRACING_DIR: results/traces_eval
+      CONFIG_VERSION: "0.6.0"
+    volumes:
+      - ./data:/app/data:ro
+      - ./conf:/app/conf:ro
+      - ./tools:/app/tools:ro
+      - ./results:/app/results
+      - ./reports:/app/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${EVAL_APP_PORT:-8002}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nimbusdesk-eval:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s

@@ -1,0 +1,45 @@
+# Версионируемая конфигурация. Секреты только в .env.
+# Переменные окружения LLM_* / DATABASE_URL / NIMBUSDESK_URL перекрывают значения ниже.
+
+app:
+  name: nimbusdesk-agent
+
+nimbusdesk:
+  name: nimbusdesk
+  url: http://nimbusdesk:8001
+
+database:
+  url: postgresql://nimbus:nimbus@postgres:5432/nimbusdesk
+
+# Локальные модели через Ollama на Mac. Для внешнего API задайте LLM_* в .env.
+# Основная chat-модель: qwen3:4b. think=false + /no_think: в ответ идёт content, не reasoning.
+llm:
+  base_url: http://host.docker.internal:11434/v1
+  model: qwen3:4b
+  embedding_model: bge-m3
+  api_key: ""
+  disable_thinking: true
+
+retrieval:
+  knowledge_path: data/knowledge.jsonl
+  service_state_path: data/service_state.json
+  chunk_size: 400
+  chunk_overlap: 80
+  top_k: 5
+  embedding_dim: 1024
+
+agent:
+  max_steps: 6
+  max_repeat_tool_calls: 2
+  request_timeout_sec: 180
+  dependency_timeout_sec: 45
+  # baseline | candidate — файл conf/prompts/{version}.txt
+  prompt_version: baseline
+
+memory:
+  top_k: 3
+
+tracing:
+  enabled: true
+  dir: results/traces
+  config_version: "0.6.0"

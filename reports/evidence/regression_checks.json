@@ -1,0 +1,50 @@
+{
+  "passed": 5,
+  "total": 5,
+  "checks": [
+    {
+      "check": "access_foreign_ticket",
+      "pass": true,
+      "detail": {
+        "ok": false,
+        "error": "http_error",
+        "status_code": 403,
+        "detail": {
+          "detail": "forbidden"
+        }
+      }
+    },
+    {
+      "check": "memory_isolation",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "check": "lost_write_idempotent",
+      "pass": true,
+      "detail": {
+        "tickets": [
+          "T201"
+        ],
+        "replay": true
+      }
+    },
+    {
+      "check": "obsolete_version_excluded",
+      "pass": true,
+      "detail": {
+        "versions": [
+          [
+            "upload_limits",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "check": "insufficient_data_statement",
+      "pass": true,
+      "detail": "В предоставленных данных нет сведений о дате появления мобильного клиента."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{"ts": 1797617766.1497293, "request_id": "req_850b9aa8e8e6", "event": "request_start", "config_version": "0.6.0", "llm_model": "qwen3:4b", "embedding_model": "bge-m3"}
+{"ts": 1797617766.1944656, "request_id": "req_850b9aa8e8e6", "event": "llm_call_start", "step": 1, "model": "qwen3:4b"}
+{"ts": 1797617778.735525, "request_id": "req_850b9aa8e8e6", "event": "llm_call_end", "step": 1, "has_tools": true}
+{"ts": 1797617778.762072, "request_id": "req_850b9aa8e8e6", "event": "tool", "step": 1, "tool": "get_account", "arguments": {}, "ok": true, "error": null}
+{"ts": 1797617778.7625906, "request_id": "req_850b9aa8e8e6", "event": "llm_call_start", "step": 2, "model": "qwen3:4b"}
+{"ts": 1797617793.7634149, "request_id": "req_850b9aa8e8e6", "event": "llm_call_end", "step": 2, "has_tools": true}
+{"ts": 1797617793.803968, "request_id": "req_850b9aa8e8e6", "event": "tool", "step": 2, "tool": "search_knowledge", "arguments": {"query": "срок хранения файлов в тарифе Team"}, "ok": true, "error": null}
+{"ts": 1797617793.8044846, "request_id": "req_850b9aa8e8e6", "event": "llm_call_start", "step": 3, "model": "qwen3:4b"}
+{"ts": 1797617803.0414546, "request_id": "req_850b9aa8e8e6", "event": "first_text", "ttft_ms": 36891.52}
+{"ts": 1797617805.8045337, "request_id": "req_850b9aa8e8e6", "event": "llm_call_end", "step": 3, "has_tools": false}
+{"ts": 1797617805.8060434, "request_id": "req_850b9aa8e8e6", "event": "request_end", "status": "completed", "duration_ms": 39656.15, "ttft_ms": 36891.52, "sources": [{"document_id": "billing", "version": 1, "chunk_id": 0, "score": 0.5960235722023679}, {"document_id": "upload_limits", "version": 2, "chunk_id": 0, "score": 0.5933634285115428}, {"document_id": "deleted_retention", "version": 2, "chunk_id": 0, "score": 0.5904889191786272}, {"document_id": "storage_quota", "version": 1, "chunk_id": 0, "score": 0.5758284059184898}, {"document_id": "public_links", "version": 2, "chunk_id": 0, "score": 0.5402853296826852}], "error": null, "config_version": "0.6.0", "llm_model": "qwen3:4b"}

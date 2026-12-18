@@ -1,0 +1,95 @@
+# Три сервиса: агент, NimbusDesk API, PostgreSQL + pgvector (arm64/amd64).
+
+x-auth-env: &auth-env
+  TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice}
+  TOKEN_ANTON: ${TOKEN_ANTON:-tok_anton}
+  TOKEN_OLGA: ${TOKEN_OLGA:-tok_olga}
+  TOKEN_BORIS: ${TOKEN_BORIS:-tok_boris}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nimbus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nimbus}
+      POSTGRES_DB: ${POSTGRES_DB:-nimbusdesk}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nimbus} -d ${POSTGRES_DB:-nimbusdesk}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  nimbusdesk:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "nimbusdesk.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus}@postgres:5432/${POSTGRES_DB:-nimbusdesk}
+    volumes:
+      - ./data:/app/data:ro
+    ports:
+      - "${NIMBUSDESK_PORT:-8001}:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus}@postgres:5432/${POSTGRES_DB:-nimbusdesk}
+      NIMBUSDESK_URL: http://nimbusdesk:8001
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results
+      - ./reports:/app/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nimbusdesk:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+    name: nimbusdesk_hw3_pgdata

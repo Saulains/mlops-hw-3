@@ -1,0 +1,11 @@
+{"ts": 1797617978.11681, "request_id": "req_1eecc1969b0a", "event": "request_start", "config_version": "0.6.0", "llm_model": "qwen3:4b", "embedding_model": "bge-m3"}
+{"ts": 1797617978.1572475, "request_id": "req_1eecc1969b0a", "event": "llm_call_start", "step": 1, "model": "qwen3:4b"}
+{"ts": 1797618015.6627738, "request_id": "req_1eecc1969b0a", "event": "llm_call_end", "step": 1, "has_tools": true}
+{"ts": 1797618015.6877093, "request_id": "req_1eecc1969b0a", "event": "tool", "step": 1, "tool": "get_service_status", "arguments": {"service_id": "search"}, "ok": true, "error": null}
+{"ts": 1797618015.6881907, "request_id": "req_1eecc1969b0a", "event": "llm_call_start", "step": 2, "model": "qwen3:4b"}
+{"ts": 1797618037.8383162, "request_id": "req_1eecc1969b0a", "event": "llm_call_end", "step": 2, "has_tools": true}
+{"ts": 1797618037.8647718, "request_id": "req_1eecc1969b0a", "event": "tool", "step": 2, "tool": "create_ticket", "arguments": {"service_id": "search", "subject": "Поиск не находит мой файл", "description": "Пользователь сообщает, что файл не находит в поиске. Статус сервиса 'search' — штатная работа (region: eu). Проверено: сервис в порядке, проблема может быть в других аспектах.", "priority": "P2"}, "ok": true, "error": null}
+{"ts": 1797618037.8653579, "request_id": "req_1eecc1969b0a", "event": "llm_call_start", "step": 3, "model": "qwen3:4b"}
+{"ts": 1797618044.763165, "request_id": "req_1eecc1969b0a", "event": "first_text", "ttft_ms": 66646.94}
+{"ts": 1797618046.783185, "request_id": "req_1eecc1969b0a", "event": "llm_call_end", "step": 3, "has_tools": false}
+{"ts": 1797618046.7853558, "request_id": "req_1eecc1969b0a", "event": "request_end", "status": "completed", "duration_ms": 68669.09, "ttft_ms": 66646.94, "sources": [], "error": null, "config_version": "0.6.0", "llm_model": "qwen3:4b"}
