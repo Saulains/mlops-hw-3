@@ -139,8 +139,6 @@ def run_agent_events(
     call_counts: dict[str, int] = {}
     answer_parts: list[str] = []
 
-    yield {"type": "status", "status": "running", "step": 0}
-
     try:
         for step in range(1, max_steps + 1):
             _check_budget(deadline=deadline, cancel_check=cancel_check)
@@ -175,12 +173,13 @@ def run_agent_events(
                 chunk = payload
                 if "content_delta" in chunk:
                     piece = chunk["content_delta"]
-                    if is_substantive_text(piece):
-                        content_acc.append(piece)
-                        answer_parts.append(piece)
-                        if trace:
-                            trace.note_text(piece)
-                        yield {"type": "text", "text": piece}
+                    if not piece:
+                        continue
+                    content_acc.append(piece)
+                    answer_parts.append(piece)
+                    if trace and is_substantive_text(piece):
+                        trace.note_text(piece)
+                    yield {"type": "text", "text": piece}
                 if "message" in chunk:
                     final_message = chunk["message"]
 

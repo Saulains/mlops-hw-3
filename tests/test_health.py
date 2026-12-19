@@ -23,7 +23,7 @@ def test_agent_health_uses_yaml_defaults(monkeypatch):
     body = client.get("/health").json()
     assert body["status"] == "ok"
     assert body["service"] == "nimbusdesk-agent"
-    assert body["llm_configured"] is False
+    assert body["llm_configured"] is True
     assert body["llm_model"] == "qwen3:4b"
     assert body["embedding_model"] == "bge-m3"
     assert "host.docker.internal" in body["llm_base_url"]
@@ -39,6 +39,16 @@ def test_agent_health_env_overrides_yaml(monkeypatch):
     assert body["llm_configured"] is True
     assert body["llm_model"] == "external-model"
     assert body["llm_base_url"] == "https://api.example.com/v1"
+    get_settings.cache_clear()
+
+
+def test_agent_health_external_requires_key(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
+    get_settings.cache_clear()
+    body = TestClient(agent_app).get("/health").json()
+    assert body["llm_configured"] is False
     get_settings.cache_clear()
 
 

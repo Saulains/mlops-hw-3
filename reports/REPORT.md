@@ -2,7 +2,7 @@
 
 ## 1. Запуск и воспроизведение
 
-Код: SHA256 исходников `app/` + `nimbusdesk/` (`*.py`) = `6909c026bd1f7c34f4c72a0ed677ef3ef0ce01abac4cb2d6a9f4ae67e5269a2f`. Конфигурация: `conf/config.yaml` (`config_version=0.6.0`), промпты `conf/prompts/baseline.txt` и `conf/prompts/candidate.txt`, эксперимент `conf/experiments/experiment.json`; контрольные суммы — `reports/evidence/artifact_hashes.txt`. Подробности запуска: [README.md](../README.md).
+Код: SHA256 исходников `app/` + `nimbusdesk/` (`*.py`) = `6909c026bd1f7c34f4c72a0ed677ef3ef0ce01abac4cb2d6a9f4ae67e5269a2f`. Конфигурация: `conf/config.yaml` (`config_version=0.6.0`), промпты `conf/prompts/baseline.txt` и `conf/prompts/candidate.txt`, эксперимент `conf/experiments/experiment.json`; контрольные суммы — `reports/evidence/artifact_hashes.txt`. Версия экспериментального стенда: `e8bd7a6`. Подробности запуска: [README.md](../README.md).
 
 Модели: chat `qwen3:4b`, эмбеддинги `bge-m3` (Ollama на хосте, `http://host.docker.internal:11434/v1`). Используются streaming и OpenAI-совместимый tool calling. При потоковой генерации учитывается только содержательная часть ответа модели (content).
 
@@ -14,7 +14,7 @@ make up && make health && make seed && make test
 make eval-up && make eval-prepare
 make eval-baseline && make eval-candidate
 VERSION=baseline make eval-load
-docker compose run --rm app python -m tools.regression_checks
+make regression
 ```
 
 ## 2. Гипотеза и сценарии
@@ -78,7 +78,7 @@ docker compose run --rm app python -m tools.regression_checks
 
 ```bash
 make test
-docker compose run --rm app python -m tools.regression_checks
+make regression
 ```
 
-`regression_checks`: доступ 403 к чужому обращению; изоляция памяти; confirm / повтор после потери ответа без дубля; исключение устаревшего `upload_limits` v1; отказ при отсутствии сведений. Сводка: `reports/evidence/regression_checks.json`.
+regression_checks: отказ в доступе к чужому обращению (403); изоляция памяти; повторное подтверждение после потери ответа без дублирования обращения; исключение устаревшего upload_limits v1; отказ при недостатке данных. Сводка: reports/evidence/regression_checks.json.

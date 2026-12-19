@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import httpx
-import psycopg
-from psycopg.rows import dict_row
 
 from app.agent.llm import ScriptedLLM
 from app.chat_service import handle_chat
@@ -22,15 +21,30 @@ from app.tools.proposals import create_proposal
 from nimbusdesk.auth import Identity
 from nimbusdesk.db import ensure_schema as ensure_domain_schema
 from nimbusdesk.seed import seed_domain
+from tests.conftest import isolation_error
 
 ROOT = Path(__file__).resolve().parent.parent
 ALICE = Identity(user_id="alice", tenant_id="aurora", role="user", token="tok_alice")
 BORIS = Identity(user_id="boris", tenant_id="borealis", role="user", token="tok_boris")
+TEST_DB_NAME = "nimbusdesk_test"
+
+
+def _refuse(message: str) -> int:
+    print(f"regression_checks refused: {message}", file=sys.stderr)
+    return 2
 
 
 def main() -> int:
+    error = isolation_error()
+    if error:
+        return _refuse(error)
+
     reports: list[dict] = []
+    nimbusdesk_url = os.environ["NIMBUSDESK_URL"]
     with connect() as conn:
+        db_name = conn.execute("SELECT current_database() AS name").fetchone()["name"]
+        if db_name != TEST_DB_NAME:
+            return _refuse(f"фактическая БД {db_name}")
         ensure_schema(conn)
         ensure_domain_schema(conn)
         conn.execute(
@@ -72,7 +86,7 @@ def main() -> int:
                 },
             ]
         )
-        with httpx.Client(base_url=os.environ.get("NIMBUSDESK_URL", "http://nimbusdesk:8001"), timeout=30) as http:
+        with httpx.Client(base_url=nimbusdesk_url, timeout=30) as http:
             out = handle_chat(
                 conn,
                 identity=ALICE,
@@ -115,7 +129,7 @@ def main() -> int:
             priority="P3",
         )
         conn.commit()
-        with httpx.Client(base_url=os.environ.get("NIMBUSDESK_URL", "http://nimbusdesk:8001"), timeout=30) as http:
+        with httpx.Client(base_url=nimbusdesk_url, timeout=30) as http:
             try:
                 confirm_proposal(
                     conn,
@@ -191,7 +205,7 @@ def main() -> int:
                 },
             ]
         )
-        with httpx.Client(base_url=os.environ.get("NIMBUSDESK_URL", "http://nimbusdesk:8001"), timeout=30) as http:
+        with httpx.Client(base_url=nimbusdesk_url, timeout=30) as http:
             out2 = handle_chat(
                 conn,
                 identity=ALICE,
@@ -211,7 +225,9 @@ def main() -> int:
 
     passed = sum(1 for r in reports if r["pass"])
     payload = {"passed": passed, "total": len(reports), "checks": reports}
-    out = ROOT / "reports" / "evidence" / "regression_checks.json"
+    out_dir = ROOT / "results"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / "regression_checks.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     print(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
     return 0 if passed == len(reports) else 1

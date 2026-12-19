@@ -1,5 +1,4 @@
-# Экспериментальный стенд: та же сеть/образцы, отдельная БД nimbusdesk_eval.
-# Рабочий том nimbusdesk_hw3_pgdata не трогаем (только CREATE DATABASE).
+# Экспериментальный стенд: та же сеть/образцы, отдельная БД nimbusdesk_eval
 # Запуск: docker compose -f docker-compose.yml -f docker-compose.eval.yml up -d --build nimbusdesk-eval app-eval
 
 services:

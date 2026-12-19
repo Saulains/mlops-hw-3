@@ -12,6 +12,10 @@ VALID_SERVICES = frozenset({"upload", "auth", "search"})
 VALID_PRIORITIES = frozenset({"P1", "P2", "P3"})
 
 
+class IdempotencyConflict(Exception):
+    pass
+
+
 def get_account(conn: psycopg.Connection, tenant_id: str) -> dict | None:
     return conn.execute(
         "SELECT * FROM domain.accounts WHERE tenant_id = %s",
@@ -74,12 +78,29 @@ def create_ticket(
         raise ValueError("invalid priority")
 
     existing = conn.execute(
-        "SELECT ticket_id FROM domain.ticket_writes WHERE idempotency_key = %s",
+        """
+        SELECT ticket_id, user_id FROM domain.ticket_writes
+        WHERE idempotency_key = %s
+        """,
         (idempotency_key,),
     ).fetchone()
     if existing:
+        if existing["user_id"] != identity.user_id:
+            raise IdempotencyConflict("idempotency key conflict")
         ticket = get_ticket(conn, existing["ticket_id"])
-        assert ticket is not None
+        if (
+            ticket is None
+            or ticket["user_id"] != identity.user_id
+            or ticket["tenant_id"] != identity.tenant_id
+        ):
+            raise IdempotencyConflict("idempotency key conflict")
+        if (
+            ticket["service_id"] != service_id
+            or ticket["subject"] != subject
+            or ticket["description"] != description
+            or ticket["priority"] != priority
+        ):
+            raise IdempotencyConflict("idempotency key reused with different content")
         return {"ticket": ticket, "idempotent_replay": True}
 
     ticket_id = next_ticket_id(conn)

@@ -16,24 +16,10 @@ from app.rag.indexer import index_knowledge, is_indexable, load_documents
 from app.rag.search import retrieval_trace, search_knowledge
 from app.rag import store
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql://nimbus:nimbus@postgres:5432/nimbusdesk"
-)
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
 KNOWLEDGE = Path(__file__).resolve().parent.parent / "data" / "knowledge.jsonl"
 
-
-def _can_connect() -> bool:
-    try:
-        import psycopg
-
-        with psycopg.connect(DATABASE_URL, connect_timeout=3) as conn:
-            conn.execute("SELECT 1")
-        return True
-    except Exception:
-        return False
-
-
-requires_db = pytest.mark.skipif(not _can_connect(), reason="PostgreSQL unavailable")
+requires_db = pytest.mark.requires_db
 
 
 @pytest.fixture()

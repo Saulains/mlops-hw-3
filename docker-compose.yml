@@ -1,4 +1,4 @@
-# Три сервиса: агент, NimbusDesk API, PostgreSQL + pgvector (arm64/amd64).
+# Три сервиса: агент, NimbusDesk API, PostgreSQL + pgvector (arm64/amd64)
 
 x-auth-env: &auth-env
   TOKEN_ALICE: ${TOKEN_ALICE:-tok_alice}
@@ -90,6 +90,32 @@ services:
       retries: 10
       start_period: 10s
 
+  nimbusdesk-test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "nimbusdesk.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nimbus}:${POSTGRES_PASSWORD:-nimbus}@postgres:5432/nimbusdesk_test
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   pgdata:
-    name: nimbusdesk_hw3_pgdata

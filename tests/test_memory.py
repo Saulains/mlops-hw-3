@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import httpx
@@ -19,27 +18,12 @@ from nimbusdesk.auth import Identity
 from nimbusdesk.db import ensure_schema as ensure_domain_schema
 from nimbusdesk.seed import seed_domain
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql://nimbus:nimbus@postgres:5432/nimbusdesk"
-)
 SERVICE_STATE = Path(__file__).resolve().parent.parent / "data" / "service_state.json"
 
 ALICE = Identity(user_id="alice", tenant_id="aurora", role="user", token="tok_alice")
 BORIS = Identity(user_id="boris", tenant_id="borealis", role="user", token="tok_boris")
 
-
-def _can_connect() -> bool:
-    try:
-        import psycopg
-
-        with psycopg.connect(DATABASE_URL, connect_timeout=3) as conn:
-            conn.execute("SELECT 1")
-        return True
-    except Exception:
-        return False
-
-
-requires_db = pytest.mark.skipif(not _can_connect(), reason="PostgreSQL unavailable")
+requires_db = pytest.mark.requires_db
 
 
 @pytest.fixture()

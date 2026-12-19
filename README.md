@@ -66,8 +66,10 @@ make eval-candidate
 VERSION=baseline make eval-load
 
 # регрессии без LLM-провайдера
-docker compose run --rm app python -m tools.regression_checks
+make regression
 ```
+
+`make regression` сохраняет результаты в `results/regression_checks.json`.
 
 Результаты: `reports/evidence/eval_*_results.json`, `load_baseline.json`, `regression_checks.json`, трассы; отчет `reports/REPORT.md`.
 

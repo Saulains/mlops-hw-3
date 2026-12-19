@@ -232,31 +232,31 @@ def handle_chat_stream(
                 final = {k: v for k, v in event.items() if k != "type"}
                 final.update(base_meta)
                 final["memory_used"] = _memory_payload(facts)
+                status = final["status"]
+                dialog_store.finish_request(
+                    conn,
+                    request_id=request_id,
+                    status=status,
+                    answer=final.get("answer"),
+                    tool_trace=final.get("tool_trace") or [],
+                    sources=final.get("sources") or [],
+                    proposals=final.get("proposals") or [],
+                )
+                if status == "completed" and final.get("answer"):
+                    dialog_store.append_completed_turn(
+                        conn,
+                        dialog_id=dialog["dialog_id"],
+                        user_id=identity.user_id,
+                        request_id=request_id,
+                        user_message=message,
+                        assistant_message=final["answer"],
+                    )
+                conn.commit()
                 yield {"type": "done", **final}
             else:
                 yield {**event, **base_meta}
 
         assert final is not None
-        status = final["status"]
-        dialog_store.finish_request(
-            conn,
-            request_id=request_id,
-            status=status,
-            answer=final.get("answer"),
-            tool_trace=final.get("tool_trace") or [],
-            sources=final.get("sources") or [],
-            proposals=final.get("proposals") or [],
-        )
-        if status == "completed" and final.get("answer"):
-            dialog_store.append_completed_turn(
-                conn,
-                dialog_id=dialog["dialog_id"],
-                user_id=identity.user_id,
-                request_id=request_id,
-                user_message=message,
-                assistant_message=final["answer"],
-            )
-        conn.commit()
     except Exception as exc:
         conn.rollback()
         dialog_store.finish_request(

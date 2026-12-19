@@ -7,7 +7,7 @@ from typing import Any, Iterator, Protocol
 
 import httpx
 
-from app.agent.textutil import strip_thinking
+from app.agent.textutil import ThinkStreamFilter, strip_thinking
 from app.config import Settings, get_settings
 from app.tools.schemas import TOOL_DEFINITIONS
 
@@ -117,6 +117,7 @@ class OpenAICompatibleLLM:
         content_parts: list[str] = []
         tool_calls: dict[int, dict[str, Any]] = {}
         role = "assistant"
+        think_filter = ThinkStreamFilter()
 
         with httpx.Client(timeout=timeout) as client:
             with client.stream(
@@ -143,7 +144,7 @@ class OpenAICompatibleLLM:
                     piece = delta.get("content") or ""
                     if piece:
                         content_parts.append(piece)
-                        cleaned = strip_thinking(piece)
+                        cleaned = think_filter.feed(piece)
                         if cleaned:
                             yield {"content_delta": cleaned}
                     for tc in delta.get("tool_calls") or []:
@@ -163,6 +164,9 @@ class OpenAICompatibleLLM:
                             slot["function"]["name"] += fn["name"]
                         if fn.get("arguments"):
                             slot["function"]["arguments"] += fn["arguments"]
+                tail = think_filter.flush()
+                if tail:
+                    yield {"content_delta": tail}
 
         message: dict[str, Any] = {
             "role": role,

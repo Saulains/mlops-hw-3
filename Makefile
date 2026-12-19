@@ -1,7 +1,7 @@
 COMPOSE := docker compose
 ENV_FILE := .env
 
-.PHONY: env up health down clean test seed search chat stream confirm dialogs history remember forget eval-up eval-prepare eval-baseline eval-candidate eval-load
+.PHONY: env up health down clean test-db test regression seed search chat stream confirm dialogs history remember forget eval-up eval-prepare eval-baseline eval-candidate eval-load
 
 env:
 	@test -f $(ENV_FILE) || cp .env.example $(ENV_FILE)
@@ -28,10 +28,34 @@ down:
 
 clean:
 	$(COMPOSE) down -v --rmi local
-	@echo "Том nimbusdesk_hw3_pgdata удалён."
+	@echo "Именованный том pgdata удалён."
 
-test:
-	$(COMPOSE) run --rm app pytest -q
+test-db:
+	@$(COMPOSE) exec -T postgres psql -U nimbus -d nimbusdesk -tc \
+		"SELECT 1 FROM pg_database WHERE datname='nimbusdesk_test'" | grep -q 1 \
+		|| $(COMPOSE) exec -T postgres psql -U nimbus -d nimbusdesk -c 'CREATE DATABASE nimbusdesk_test'
+	@$(COMPOSE) exec -T postgres psql -U nimbus -d nimbusdesk_test -v ON_ERROR_STOP=1 \
+		-c 'CREATE EXTENSION IF NOT EXISTS vector' \
+		-f /docker-entrypoint-initdb.d/02_knowledge_chunks.sql \
+		-f /docker-entrypoint-initdb.d/03_domain.sql \
+		-f /docker-entrypoint-initdb.d/04_dialogs_memory.sql
+	$(COMPOSE) --profile test up -d --build nimbusdesk-test
+	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do \
+		$(COMPOSE) --profile test exec -T nimbusdesk-test python -c \
+			"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')" \
+			>/dev/null 2>&1 && exit 0; sleep 1; done; echo "nimbusdesk-test not healthy"; exit 1
+
+test: test-db
+	$(COMPOSE) run --rm --build \
+		-e DATABASE_URL=postgresql://nimbus:nimbus@postgres:5432/nimbusdesk_test \
+		-e NIMBUSDESK_URL=http://nimbusdesk-test:8001 \
+		app pytest -q
+
+regression: test-db
+	$(COMPOSE) run --rm --build \
+		-e DATABASE_URL=postgresql://nimbus:nimbus@postgres:5432/nimbusdesk_test \
+		-e NIMBUSDESK_URL=http://nimbusdesk-test:8001 \
+		app python -m tools.regression_checks
 
 seed:
 	$(COMPOSE) run --rm app python -m app.seed
@@ -44,40 +68,40 @@ search:
 chat:
 	@test -n "$(MSG)" || (echo 'usage: make chat MSG="..." [TOKEN=tok_alice] [DIALOG=...]'; exit 1)
 	$(COMPOSE) run --rm -e TOKEN_ALICE=$${TOKEN:-tok_alice} app \
-		python -m app.client chat --token $${TOKEN:-tok_alice} --base http://app:8000 \
-		$$(test -n "$(DIALOG)" && echo --dialog "$(DIALOG)") "$(MSG)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 \
+		$$(test -n "$(DIALOG)" && echo --dialog "$(DIALOG)") chat "$(MSG)"
 
 stream:
 	@test -n "$(MSG)" || (echo 'usage: make stream MSG="..." [TOKEN=tok_alice] [DIALOG=...]'; exit 1)
 	$(COMPOSE) run --rm -e TOKEN_ALICE=$${TOKEN:-tok_alice} app \
-		python -m app.client stream --token $${TOKEN:-tok_alice} --base http://app:8000 \
-		$$(test -n "$(DIALOG)" && echo --dialog "$(DIALOG)") "$(MSG)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 \
+		$$(test -n "$(DIALOG)" && echo --dialog "$(DIALOG)") stream "$(MSG)"
 
 # Пример: make confirm PROPOSAL=prop_xxx KEY=demo-1 TOKEN=tok_alice
 confirm:
 	@test -n "$(PROPOSAL)" || (echo 'usage: make confirm PROPOSAL=prop_... [KEY=...]'; exit 1)
 	$(COMPOSE) run --rm app \
-		python -m app.client confirm --token $${TOKEN:-tok_alice} --base http://app:8000 \
-		--key $${KEY:-demo-confirm} "$(PROPOSAL)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 \
+		--key $${KEY:-demo-confirm} confirm "$(PROPOSAL)"
 
 dialogs:
 	$(COMPOSE) run --rm app \
-		python -m app.client dialogs --token $${TOKEN:-tok_alice} --base http://app:8000
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 dialogs
 
 history:
 	@test -n "$(DIALOG)" || (echo 'usage: make history DIALOG=dlg_...'; exit 1)
 	$(COMPOSE) run --rm app \
-		python -m app.client history --token $${TOKEN:-tok_alice} --base http://app:8000 --dialog "$(DIALOG)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 --dialog "$(DIALOG)" history
 
 remember:
 	@test -n "$(KEY)" -a -n "$(VALUE)" || (echo 'usage: make remember KEY=... VALUE="..."'; exit 1)
 	$(COMPOSE) run --rm app \
-		python -m app.client remember --token $${TOKEN:-tok_alice} --base http://app:8000 "$(KEY)" "$(VALUE)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 remember "$(KEY)" "$(VALUE)"
 
 forget:
 	@test -n "$(KEY)" || (echo 'usage: make forget KEY=...'; exit 1)
 	$(COMPOSE) run --rm app \
-		python -m app.client forget --token $${TOKEN:-tok_alice} --base http://app:8000 "$(KEY)"
+		python -m app.client --token $${TOKEN:-tok_alice} --base http://app:8000 forget "$(KEY)"
 
 EVAL_COMPOSE := docker compose -f docker-compose.yml -f docker-compose.eval.yml
 

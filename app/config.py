@@ -2,9 +2,20 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_LOCAL_LLM_HOSTS = frozenset(
+    {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "host.docker.internal",
+        "ollama",
+    }
+)
 
 _CONFIG_PATH = Path(__file__).resolve().parent.parent / "conf" / "config.yaml"
 _ROOT = _CONFIG_PATH.parent.parent
@@ -68,7 +79,12 @@ class Settings(BaseSettings):
 
     @property
     def llm_configured(self) -> bool:
-        return bool(self.llm_api_key.strip())
+        if not (self.llm_model or "").strip() or not (self.llm_base_url or "").strip():
+            return False
+        if (self.llm_api_key or "").strip():
+            return True
+        host = (urlparse(self.llm_base_url).hostname or "").lower()
+        return host in _LOCAL_LLM_HOSTS
 
     def resolve_path(self, value: str) -> Path:
         path = Path(value)

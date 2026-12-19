@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import time
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import httpx
 import pytest
 
 from app.agent.llm import ScriptedLLM
+from app.agent.textutil import ThinkStreamFilter, is_substantive_text, strip_thinking
 from app.chat_service import handle_chat, handle_chat_stream
 from app.config import Settings, get_settings
 from app.confirm import ConfirmError, confirm_proposal
@@ -20,26 +20,13 @@ from app.tools.proposals import create_proposal
 from nimbusdesk.auth import Identity
 from nimbusdesk.db import ensure_schema as ensure_domain_schema
 from nimbusdesk.seed import seed_domain
+from nimbusdesk import store
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql://nimbus:nimbus@postgres:5432/nimbusdesk"
-)
 SERVICE_STATE = Path(__file__).resolve().parent.parent / "data" / "service_state.json"
 ALICE = Identity(user_id="alice", tenant_id="aurora", role="user", token="tok_alice")
+ANTON = Identity(user_id="anton", tenant_id="aurora", role="user", token="tok_anton")
 
-
-def _can_connect() -> bool:
-    try:
-        import psycopg
-
-        with psycopg.connect(DATABASE_URL, connect_timeout=3) as conn:
-            conn.execute("SELECT 1")
-        return True
-    except Exception:
-        return False
-
-
-requires_db = pytest.mark.skipif(not _can_connect(), reason="PostgreSQL unavailable")
+requires_db = pytest.mark.requires_db
 
 
 @pytest.fixture()
@@ -279,3 +266,100 @@ def test_ttft_absent_without_text(conn, tmp_path):
         )
     assert result["status"] == "step_limit_exceeded"
     assert result.get("ttft_ms") is None
+
+
+def test_stream_fragments_keep_spaces_and_newlines():
+    fragments = ["Ваш", " тариф", ":", " ", "Team", "\n", "далее"]
+    filt = ThinkStreamFilter()
+    out = "".join(filt.feed(part) for part in fragments) + filt.flush()
+    assert out == "Ваш тариф: Team\nдалее"
+
+
+def test_think_tags_split_across_chunks():
+    filt = ThinkStreamFilter()
+    parts = ["Ваш", "<thi", "nk>secret</th", "ink>", " тариф"]
+    out = "".join(filt.feed(part) for part in parts) + filt.flush()
+    assert out == "Ваш тариф"
+    assert "secret" not in out
+
+
+def test_ttft_ignores_spaces_and_reasoning():
+    assert is_substantive_text(" ") is False
+    assert is_substantive_text("\n") is False
+    assert is_substantive_text("<think>plan</think>") is False
+    assert is_substantive_text("Ваш") is True
+    assert strip_thinking("  Ваш тариф: Team  ") == "Ваш тариф: Team"
+
+
+def test_scripted_stream_join_keeps_spaces():
+    llm = ScriptedLLM([{"role": "assistant", "content": "Ваш тариф: Team"}])
+    pieces = [
+        item["content_delta"]
+        for item in llm.chat_stream([])
+        if "content_delta" in item
+    ]
+    assert "".join(pieces) == "Ваш тариф: Team"
+
+
+def _ticket(conn, identity, key, **overrides):
+    payload = {
+        "service_id": "search",
+        "subject": "файл",
+        "description": "не находится",
+        "priority": "P3",
+    }
+    payload.update(overrides)
+    return store.create_ticket(
+        conn, identity=identity, idempotency_key=key, **payload
+    )
+
+
+@requires_db
+def test_idempotent_replay_same_ticket(conn):
+    first = _ticket(conn, ALICE, "same-action-1")
+    conn.commit()
+    second = _ticket(conn, ALICE, "same-action-1")
+    conn.commit()
+    assert first["idempotent_replay"] is False
+    assert second["idempotent_replay"] is True
+    assert second["ticket"]["ticket_id"] == first["ticket"]["ticket_id"]
+    n = conn.execute(
+        "SELECT count(*) AS n FROM domain.tickets WHERE from_seed = FALSE"
+    ).fetchone()["n"]
+    assert n == 1
+
+
+@requires_db
+def test_idempotency_key_content_conflict(conn):
+    _ticket(conn, ALICE, "conflict-1")
+    conn.commit()
+    with pytest.raises(store.IdempotencyConflict):
+        _ticket(
+            conn,
+            ALICE,
+            "conflict-1",
+            service_id="upload",
+            subject="другая тема",
+            description="другое описание",
+            priority="P2",
+        )
+    conn.rollback()
+    n = conn.execute(
+        "SELECT count(*) AS n FROM domain.tickets WHERE from_seed = FALSE"
+    ).fetchone()["n"]
+    assert n == 1
+
+
+@requires_db
+def test_idempotency_key_isolated_between_users(conn):
+    alice = _ticket(conn, ALICE, "shared-key")
+    conn.commit()
+    with pytest.raises(store.IdempotencyConflict):
+        _ticket(conn, ANTON, "shared-key")
+    conn.rollback()
+    tickets = conn.execute(
+        "SELECT user_id, ticket_id FROM domain.tickets WHERE from_seed = FALSE"
+    ).fetchall()
+    assert len(tickets) == 1
+    assert tickets[0]["user_id"] == "alice"
+    assert tickets[0]["ticket_id"] == alice["ticket"]["ticket_id"]

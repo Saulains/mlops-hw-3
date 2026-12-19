@@ -102,6 +102,8 @@ def create_ticket(
                 idempotency_key=idempotency_key,
             )
             conn.commit()
+    except store.IdempotencyConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if (simulate_lost or "").lower() in {"1", "true", "yes"}:
